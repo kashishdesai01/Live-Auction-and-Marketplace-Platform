@@ -1,9 +1,10 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { CountdownTimer } from './CountdownTimer';
-import { Eye, TrendingUp } from 'lucide-react';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { CountdownTimer } from "./CountdownTimer";
+import { Eye, TrendingUp } from "lucide-react";
 
 interface AuctionCardProps {
   auction: {
@@ -25,10 +26,20 @@ interface AuctionCardProps {
 }
 
 export function AuctionCard({ auction }: AuctionCardProps) {
-  const imageUrl = auction.item_image || auction.image_urls?.[0] || '/placeholder-item.jpg';
+  const imageUrl =
+    auction.item_image || auction.image_urls?.[0] || "/placeholder-item.jpg";
   const status = auction.auction_status || auction.status;
-  const isLive = status === 'live';
-  const isEnding = isLive && new Date(auction.end_time).getTime() - Date.now() < 5 * 60 * 1000;
+  const isLive = status === "live";
+  const [isEnding, setEnding] = useState(false);
+  useEffect(() => {
+    const update = () =>
+      setEnding(
+        isLive && new Date(auction.end_time).getTime() - Date.now() < 300000,
+      );
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [isLive, auction.end_time]);
 
   return (
     <Link href={`/auctions/${auction.id}`}>
@@ -37,9 +48,11 @@ export function AuctionCard({ auction }: AuctionCardProps) {
         <div className="relative aspect-[4/3] bg-muted overflow-hidden">
           <img
             src={imageUrl}
-            alt={auction.item_title || 'Auction item'}
+            alt={auction.item_title || "Auction item"}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => { e.currentTarget.src = `https://placehold.co/400x300/1a1a2e/7c3aed?text=BidVault`; }}
+            onError={(e) => {
+              e.currentTarget.src = `https://placehold.co/400x300/1a1a2e/7c3aed?text=BidVault`;
+            }}
           />
 
           {/* Live indicator */}
@@ -81,7 +94,9 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           {/* Price + bid count */}
           <div className="flex items-center justify-between mt-3">
             <div>
-              <p className="text-xs text-muted-foreground mb-0.5">Current Bid</p>
+              <p className="text-xs text-muted-foreground mb-0.5">
+                Current Bid
+              </p>
               <p className="text-xl font-bold text-primary">
                 ${Number(auction.current_price).toFixed(2)}
               </p>
@@ -104,7 +119,7 @@ export function AuctionCard({ auction }: AuctionCardProps) {
           {auction.condition && (
             <div className="mt-2">
               <span className="text-xs capitalize text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full">
-                {auction.condition.replace('_', ' ')}
+                {auction.condition.replace("_", " ")}
               </span>
             </div>
           )}

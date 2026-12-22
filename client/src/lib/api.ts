@@ -1,6 +1,6 @@
-import axios from 'axios';
+import axios from "axios";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export const api = axios.create({
   baseURL: API_URL,
@@ -25,58 +25,39 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let isRefreshing = false;
-let refreshQueue: Array<(token: string) => void> = [];
+let refreshPromise: Promise<string> | null = null;
 
-function onRefreshed(token: string) {
-  refreshQueue.forEach(cb => cb(token));
-  refreshQueue = [];
-}
-
-// On 401: refresh token, retry original request
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (originalRequest.url?.includes('/auth/refresh') || originalRequest.url?.includes('/auth/me')) {
-        return Promise.reject(error);
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          refreshQueue.push((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            resolve(api(originalRequest));
-          });
+    const request = error.config;
+    if (
+      !request ||
+      error.response?.status !== 401 ||
+      request._retry ||
+      request.url?.startsWith("/auth/")
+    )
+      throw error;
+    request._retry = true;
+    if (!refreshPromise) {
+      refreshPromise = axios
+        .post(`${API_URL}/auth/refresh`, {}, { withCredentials: true })
+        .then(({ data }) => {
+          setAccessToken(data.access_token);
+          return data.access_token as string;
+        })
+        .catch((err) => {
+          setAccessToken(null);
+          throw err;
+        })
+        .finally(() => {
+          refreshPromise = null;
         });
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const { data } = await axios.post(
-          `${API_URL}/auth/refresh`,
-          {},
-          { withCredentials: true }
-        );
-        setAccessToken(data.access_token);
-        onRefreshed(data.access_token);
-        originalRequest.headers.Authorization = `Bearer ${data.access_token}`;
-        return api(originalRequest);
-      } catch {
-        setAccessToken(null);
-        if (typeof window !== 'undefined' && window.location.pathname !== '/login' && window.location.pathname !== '/register') {
-          window.location.href = '/login';
-        }
-        return Promise.reject(error);
-      } finally {
-        isRefreshing = false;
-      }
     }
-    return Promise.reject(error);
-  }
+    const token = await refreshPromise;
+    request.headers.Authorization = `Bearer ${token}`;
+    return api(request);
+  },
 );
 
 export default api;

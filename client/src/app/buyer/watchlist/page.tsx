@@ -1,26 +1,28 @@
-'use client';
+"use client";
+import type { Auction } from "@/lib/types";
 
-import { useQuery } from '@tanstack/react-query';
-import api from '@/lib/api';
-import { AuctionCard } from '@/components/AuctionCard';
-import { Bookmark, Search } from 'lucide-react';
-import { useState } from 'react';
-import Link from 'next/link';
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
+import { AuctionCard } from "@/components/AuctionCard";
+import { Bookmark, Search } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
 
 export default function WatchlistPage() {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
 
   const { data: watchlist = [], isLoading } = useQuery({
-    queryKey: ['buyer-watchlist'],
+    queryKey: ["buyer-watchlist"],
     queryFn: async () => {
-      const { data } = await api.get('/buyer/watchlist');
+      const { data } = await api.get("/buyer/watchlist");
       return data.watchlist;
     },
   });
 
-  const filteredWatchlist = watchlist.filter((item: any) => 
-    item.item_title?.toLowerCase().includes(search.toLowerCase()) ||
-    item.category?.name?.toLowerCase().includes(search.toLowerCase())
+  const filteredWatchlist = watchlist.filter(
+    (item: Auction) =>
+      item.item_title?.toLowerCase().includes(search.toLowerCase()) ||
+      item.category?.name?.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -32,7 +34,7 @@ export default function WatchlistPage() {
             Watchlist
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Auctions you're keeping an eye on ({watchlist.length})
+            Auctions you’re keeping an eye on ({watchlist.length})
           </p>
         </div>
 
@@ -51,11 +53,14 @@ export default function WatchlistPage() {
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {Array.from({ length: 4 }).map((_, i) => (
-             <div key={i} className="glass-card rounded-2xl p-4 animate-pulse h-80">
-                <div className="w-full h-48 bg-white/5 rounded-xl mb-4"></div>
-                <div className="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
-                <div className="h-4 bg-white/5 rounded w-1/2"></div>
-             </div>
+            <div
+              key={i}
+              className="glass-card rounded-2xl p-4 animate-pulse h-80"
+            >
+              <div className="w-full h-48 bg-white/5 rounded-xl mb-4"></div>
+              <div className="h-4 bg-white/5 rounded w-3/4 mb-2"></div>
+              <div className="h-4 bg-white/5 rounded w-1/2"></div>
+            </div>
           ))}
         </div>
       ) : filteredWatchlist.length === 0 ? (
@@ -65,12 +70,12 @@ export default function WatchlistPage() {
           </div>
           <h2 className="text-xl font-bold mb-2">Your watchlist is empty</h2>
           <p className="text-muted-foreground mb-6 max-w-md">
-            {search 
-              ? `No saved items matching "${search}"` 
+            {search
+              ? `No saved items matching "${search}"`
               : "Keep track of interesting items by clicking the bookmark icon on any auction."}
           </p>
-          <Link 
-            href="/feed" 
+          <Link
+            href="/feed"
             className="px-6 py-2.5 bg-primary text-primary-foreground text-sm font-medium rounded-xl hover:bg-primary/90 transition-colors"
           >
             Browse Auctions
@@ -78,10 +83,10 @@ export default function WatchlistPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredWatchlist.map((auction: any) => (
+          {filteredWatchlist.map((auction: Auction) => (
             <AuctionCard
               key={auction.id || auction.auction_id}
-              auction={{ ...auction, id: auction.id || auction.auction_id }}
+              auction={{ ...auction, id: auction.id }}
             />
           ))}
         </div>

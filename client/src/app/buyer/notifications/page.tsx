@@ -1,15 +1,20 @@
-'use client';
+"use client";
+import type { MarketplaceNotification } from "@/lib/types";
 
-import { useQuery } from '@tanstack/react-query';
-import api from '@/lib/api';
-import { Bell, Trophy, AlertTriangle, Package, Check, Tag } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { useQuery } from "@tanstack/react-query";
+import api from "@/lib/api";
+import { Bell, Trophy, AlertTriangle, Package, Check, Tag } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 
 export default function BuyerNotificationsPage() {
-  const { data: notifications = [], isLoading, refetch } = useQuery({
-    queryKey: ['buyer-notifications'],
+  const {
+    data: notifications = [],
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["buyer-notifications"],
     queryFn: async () => {
-      const { data } = await api.get('/buyer/notifications');
+      const { data } = await api.get("/buyer/notifications");
       return data.notifications;
     },
   });
@@ -19,32 +24,45 @@ export default function BuyerNotificationsPage() {
       await api.patch(`/buyer/notifications/${id}/read`);
       refetch();
     } catch (err) {
-      console.error('Failed to mark notification as read', err);
+      console.error("Failed to mark notification as read", err);
     }
   };
 
   const markAllAsRead = async () => {
     try {
       // Find all unread
-      const unreadIds = notifications.filter((n: any) => !n.is_read).map((n: any) => n.id);
-      await Promise.all(unreadIds.map((id: string) => api.patch(`/buyer/notifications/${id}/read`)));
+      const unreadIds = notifications
+        .filter((n: MarketplaceNotification) => !n.is_read)
+        .map((n: MarketplaceNotification) => n.id);
+      await Promise.all(
+        unreadIds.map((id: string) =>
+          api.patch(`/buyer/notifications/${id}/read`),
+        ),
+      );
       refetch();
     } catch (err) {
-      console.error('Failed to mark all as read', err);
+      console.error("Failed to mark all as read", err);
     }
   };
 
   const getIcon = (type: string) => {
-    switch(type) {
-      case 'outbid': return <AlertTriangle className="w-5 h-5 text-amber-500" />;
-      case 'won': return <Trophy className="w-5 h-5 text-emerald-500" />;
-      case 'order_update': return <Package className="w-5 h-5 text-blue-500" />;
-      case 'auction_ending': return <Bell className="w-5 h-5 text-red-500" />;
-      default: return <Tag className="w-5 h-5 text-primary" />;
+    switch (type) {
+      case "outbid":
+        return <AlertTriangle className="w-5 h-5 text-amber-500" />;
+      case "won":
+        return <Trophy className="w-5 h-5 text-emerald-500" />;
+      case "order_update":
+        return <Package className="w-5 h-5 text-blue-500" />;
+      case "auction_ending":
+        return <Bell className="w-5 h-5 text-red-500" />;
+      default:
+        return <Tag className="w-5 h-5 text-primary" />;
     }
   };
 
-  const unreadCount = notifications.filter((n: any) => !n.is_read).length;
+  const unreadCount = notifications.filter(
+    (n: MarketplaceNotification) => !n.is_read,
+  ).length;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
@@ -59,11 +77,13 @@ export default function BuyerNotificationsPage() {
               </span>
             )}
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">Stay updated on your bids and orders</p>
+          <p className="text-muted-foreground text-sm mt-1">
+            Stay updated on your bids and orders
+          </p>
         </div>
-        
+
         {unreadCount > 0 && (
-          <button 
+          <button
             onClick={markAllAsRead}
             className="text-sm font-medium text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
           >
@@ -90,54 +110,74 @@ export default function BuyerNotificationsPage() {
             <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mb-4">
               <Bell className="w-8 h-8 text-muted-foreground/50" />
             </div>
-            <h2 className="text-xl font-semibold mb-2 text-foreground">You're all caught up!</h2>
+            <h2 className="text-xl font-semibold mb-2 text-foreground">
+              You’re all caught up!
+            </h2>
             <p className="text-muted-foreground text-sm max-w-sm">
-              When you bid on items or save them to your watchlist, we'll notify you here about important updates.
+              When you bid on items or save them to your watchlist, we’ll notify
+              you here about important updates.
             </p>
           </div>
         ) : (
           <div className="divide-y divide-white/5">
-            {notifications.map((notification: any) => (
-              <div 
-                key={notification.id} 
+            {notifications.map((notification: MarketplaceNotification) => (
+              <div
+                key={notification.id}
                 className={`p-5 flex gap-4 transition-colors hover:bg-white/5 ${
-                  !notification.is_read ? 'bg-primary/5 relative' : ''
+                  !notification.is_read ? "bg-primary/5 relative" : ""
                 }`}
               >
                 {!notification.is_read && (
                   <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary border-r border-primary/20 shadow-[0_0_10px_rgba(124,58,237,0.5)]"></div>
                 )}
-                
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  !notification.is_read ? 'bg-white/10' : 'bg-white/5'
-                }`}>
+
+                <div
+                  className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
+                    !notification.is_read ? "bg-white/10" : "bg-white/5"
+                  }`}
+                >
                   {getIcon(notification.type)}
                 </div>
-                
+
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-4">
-                    <p className={`font-medium ${!notification.is_read ? 'text-foreground' : 'text-muted-foreground'}`}>
-                      {notification.payload?.message || 'New notification'}
+                    <p
+                      className={`font-medium ${!notification.is_read ? "text-foreground" : "text-muted-foreground"}`}
+                    >
+                      {notification.payload?.message ||
+                        {
+                          outbid: "You have been outbid",
+                          won: "You won the auction",
+                          auction_ending: "Auction ending soon",
+                          order_update: "Order updated",
+                        }[notification.type] ||
+                        "New notification"}
                     </p>
                     <span className="text-xs whitespace-nowrap text-muted-foreground">
-                      {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(notification.created_at), {
+                        addSuffix: true,
+                      })}
                     </span>
                   </div>
-                  
+
                   {notification.payload?.auction_title && (
                     <p className="text-sm text-muted-foreground mt-1 truncate">
-                      Item: <span className="font-medium text-foreground/80">{notification.payload.auction_title}</span>
+                      Item:{" "}
+                      <span className="font-medium text-foreground/80">
+                        {notification.payload.auction_title}
+                      </span>
                     </p>
                   )}
-                  {notification.type === 'outbid' && (
+                  {notification.type === "outbid" && (
                     <p className="text-xs text-amber-500 font-medium mt-2">
-                      New highest bid: ${notification.payload?.new_price || '---'}
+                      New highest bid: $
+                      {notification.payload?.new_high_bid || "---"}
                     </p>
                   )}
                 </div>
 
                 {!notification.is_read && (
-                  <button 
+                  <button
                     onClick={() => markAsRead(notification.id)}
                     className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors focus:outline-none"
                     title="Mark as read"

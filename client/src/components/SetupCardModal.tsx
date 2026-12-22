@@ -1,19 +1,39 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { loadStripe } from '@stripe/stripe-js';
-import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { CreditCard, Loader2 } from 'lucide-react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useState } from "react";
+import api from "@/lib/api";
+import { loadStripe } from "@stripe/stripe-js";
+import {
+  Elements,
+  PaymentElement,
+  useStripe,
+  useElements,
+} from "@stripe/react-stripe-js";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { CreditCard, Loader2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 
 // Make sure to populate the NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY in .env.local
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_dummy');
+const stripePromise = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  ? loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)
+  : null;
 
-function SetupForm({ onSuccess, onCancel }: { onSuccess: () => void, onCancel: () => void }) {
+function SetupForm({
+  onSuccess,
+  onCancel,
+}: {
+  onSuccess: () => void;
+  onCancel: () => void;
+}) {
   const stripe = useStripe();
   const elements = useElements();
-  const [errorMessage, setErrorMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -25,26 +45,34 @@ function SetupForm({ onSuccess, onCancel }: { onSuccess: () => void, onCancel: (
 
     setIsProcessing(true);
 
-    const { error } = await stripe.confirmSetup({
+    const { error, setupIntent } = await stripe.confirmSetup({
       elements,
       confirmParams: {
         return_url: window.location.href, // If a redirect occurs (like 3D secure), it comes back here
       },
-      redirect: 'if_required',
+      redirect: "if_required",
     });
 
     if (error) {
-      setErrorMessage(error.message || 'An unknown error occurred.');
+      setErrorMessage(error.message || "An unknown error occurred.");
       setIsProcessing(false);
     } else {
-      onSuccess();
+      try {
+        await api.post("/buyer/stripe/confirm-setup", {
+          setup_intent_id: setupIntent?.id,
+        });
+        onSuccess();
+      } catch {
+        setErrorMessage("Unable to verify saved card. Please retry.");
+        setIsProcessing(false);
+      }
     }
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <PaymentElement />
-      
+
       {errorMessage && (
         <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
           {errorMessage}
@@ -80,7 +108,12 @@ interface Props {
   onSuccess: () => void;
 }
 
-export function SetupCardModal({ isOpen, onClose, clientSecret, onSuccess }: Props) {
+export function SetupCardModal({
+  isOpen,
+  onClose,
+  clientSecret,
+  onSuccess,
+}: Props) {
   return (
     <Dialog open={isOpen} onOpenChange={(open: boolean) => !open && onClose()}>
       <DialogContent className="sm:max-w-md glass-card border-white/10">
@@ -90,14 +123,18 @@ export function SetupCardModal({ isOpen, onClose, clientSecret, onSuccess }: Pro
             Secure Payment Method
           </DialogTitle>
           <DialogDescription className="text-muted-foreground mt-2">
-            To place live bids, you must add a payment method. 
-            Your card will <strong className="text-foreground">only</strong> be charged if you win the auction.
+            To place live bids, you must add a payment method. Your card will{" "}
+            <strong className="text-foreground">only</strong> be charged if you
+            win the auction.
           </DialogDescription>
         </DialogHeader>
 
         <div className="mt-4">
           {clientSecret ? (
-            <Elements stripe={stripePromise} options={{ clientSecret, appearance: { theme: 'night' } }}>
+            <Elements
+              stripe={stripePromise}
+              options={{ clientSecret, appearance: { theme: "night" } }}
+            >
               <SetupForm onSuccess={onSuccess} onCancel={onClose} />
             </Elements>
           ) : (

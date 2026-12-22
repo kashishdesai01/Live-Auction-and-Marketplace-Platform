@@ -12,9 +12,14 @@
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "migrate": "npm run migrate --workspace=server",
     "seed": "npm run seed --workspace=server",
-    "seed:demo": "npm run seed:demo --workspace=server"
+    "seed:demo": "npm run seed:demo --workspace=server",
+    "test:setup": "node tests/setup.cjs",
+    "test:integration": "node --test --test-concurrency=1 server/tests/integration/*.test.js",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^8.2.2",
+    "prettier": "^3.10.3"
   }
 }

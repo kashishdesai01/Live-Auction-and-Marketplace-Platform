@@ -1,57 +1,53 @@
-const socketIo = require('socket.io');
-
+const { Server } = require("socket.io");
+const jwt = require("jsonwebtoken");
 let io;
-
+function publishViewers(id) {
+  if (!io) return;
+  const count = io.sockets.adapter.rooms.get(`auction_${id}`)?.size || 0;
+  io.to(`auction_${id}`).emit("viewer_update", { count });
+}
+function initSocket(server) {
+  io = new Server(server, {
+    cors: {
+      origin: process.env.CORS_ORIGIN || "http://localhost:3000",
+      credentials: true,
+    },
+  });
+  io.on("connection", (socket) => {
+    try {
+      const user = jwt.verify(
+        socket.handshake.auth?.token,
+        process.env.JWT_SECRET,
+      );
+      socket.join(`user:${user.sub}`);
+    } catch {}
+    const joined = new Set();
+    socket.on("join_auction", async (id) => {
+      if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return;
+      joined.add(id);
+      await socket.join(`auction_${id}`);
+      publishViewers(id);
+    });
+    socket.on("leave_auction", async (id) => {
+      if (!joined.delete(id)) return;
+      await socket.leave(`auction_${id}`);
+      publishViewers(id);
+    });
+    socket.on("disconnect", () => {
+      for (const id of joined) publishViewers(id);
+      joined.clear();
+    });
+  });
+  return io;
+}
+function getIO() {
+  if (!io) throw new Error("Socket.IO is not initialized");
+  return io;
+}
 module.exports = {
-  // Initialize the Socket.io server
-  initSocket: (server) => {
-    io = socketIo(server, {
-      cors: {
-        origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
-        methods: ['GET', 'POST'],
-        credentials: true
-      }
-    });
-
-    console.log('🔌 WebSocket server initialized');
-
-    io.on('connection', (socket) => {
-      // console.log(`[Socket] Client connected: ${socket.id}`);
-
-      // Client joins a specific auction room to listen for bids
-      socket.on('join_auction', (auctionId) => {
-        if (auctionId) {
-          socket.join(`auction_${auctionId}`);
-          // console.log(`[Socket] Client ${socket.id} joined room auction_${auctionId}`);
-        }
-      });
-
-      // Client leaves the room when they navigate away
-      socket.on('leave_auction', (auctionId) => {
-        if (auctionId) {
-          socket.leave(`auction_${auctionId}`);
-          // console.log(`[Socket] Client ${socket.id} left room auction_${auctionId}`);
-        }
-      });
-
-      socket.on('disconnect', () => {
-        // console.log(`[Socket] Client disconnected: ${socket.id}`);
-      });
-    });
-
-    return io;
-  },
-
-  // Get the initialized Socket.io instance to emit events from anywhere in the codebase
-  getIO: () => {
-    if (!io) {
-      throw new Error('Socket.io has not been initialized!');
-    }
-    return io;
-  },
-
-  // Compatibility helpers for cron job imports.
-  startAuctionTick: () => {},
-
+  initSocket,
+  getIO,
   stopAuctionTick: () => {},
+  viewerCount: (id) =>
+    io?.sockets.adapter.rooms.get(`auction_${id}`)?.size || 0,
 };

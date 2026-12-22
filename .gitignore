@@ -10,3 +10,8 @@ dist/
 coverage/
 Original_Implementation_Spec.md
 .env.example
+
+.test-uploads/
+test-results/
+playwright-report/
+uploads/

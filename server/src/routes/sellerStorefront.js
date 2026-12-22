@@ -1,39 +1,43 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const pool = require('../config/db');
-const { optionalAuth } = require('../middleware/auth');
+const pool = require("../config/db");
+const { optionalAuth } = require("../middleware/auth");
 
 // GET /api/sellers — list all verified sellers
-router.get('/', optionalAuth, async (req, res, next) => {
+router.get("/", optionalAuth, async (req, res, next) => {
   try {
     const { rows } = await pool.query(
-      `SELECT sp.user_id as id, sp.storefront_name, sp.is_verified_seller, sp.avg_rating, sp.total_sales,
+      `SELECT sp.user_id as id, sp.storefront_name, sp.is_verified_seller, sp.avg_rating, (SELECT COUNT(*) FROM orders o WHERE o.seller_id=sp.user_id AND o.payment_status='paid') AS total_sales,
               u.display_name, u.created_at
        FROM seller_profiles sp
        JOIN users u ON u.id = sp.user_id
-       ORDER BY sp.total_sales DESC NULLS LAST
-       LIMIT 50`
+       ORDER BY total_sales DESC NULLS LAST
+       LIMIT 50`,
     );
     res.json({ sellers: rows });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
 // GET /api/sellers/:id — public storefront
-router.get('/:id', optionalAuth, async (req, res, next) => {
+router.get("/:id", optionalAuth, async (req, res, next) => {
   try {
     const { id } = req.params;
 
     // Get seller profile
     const sellerRes = await pool.query(
-      `SELECT sp.*, u.display_name, u.created_at, u.email
+      `SELECT sp.*, u.display_name, u.created_at, (SELECT COUNT(*) FROM orders o WHERE o.seller_id=sp.user_id AND o.payment_status='paid') AS total_sales
        FROM seller_profiles sp
        JOIN users u ON u.id = sp.user_id
        WHERE sp.user_id = $1`,
-      [id]
+      [id],
     );
 
     if (!sellerRes.rows[0]) {
-      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Seller not found' } });
+      return res
+        .status(404)
+        .json({ error: { code: "NOT_FOUND", message: "Seller not found" } });
     }
 
     const seller = sellerRes.rows[0];
@@ -48,7 +52,7 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
        WHERE i.seller_id = $1 AND a.status IN ('live', 'scheduled')
        ORDER BY a.status = 'live' DESC, a.end_time ASC
        LIMIT 20`,
-      [id]
+      [id],
     );
 
     res.json({
@@ -59,11 +63,11 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
         is_verified_seller: seller.is_verified_seller,
         avg_rating: seller.avg_rating,
         total_sales: seller.total_sales,
-        bio: seller.bio,
+        bio: seller.description,
         created_at: seller.created_at,
         stripe_onboarding_complete: seller.stripe_onboarding_complete,
       },
-      auctions: auctionsRes.rows.map(a => ({
+      auctions: auctionsRes.rows.map((a) => ({
         id: a.id,
         status: a.status,
         current_price: a.current_price,
@@ -77,7 +81,9 @@ router.get('/:id', optionalAuth, async (req, res, next) => {
         category_id: a.category_id,
       })),
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    next(err);
+  }
 });
 
 module.exports = router;

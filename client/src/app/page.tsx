@@ -1,11 +1,13 @@
-import Link from 'next/link';
-import api from '@/lib/api';
-import { AuctionCard } from '@/components/AuctionCard';
-import { TrendingUp, Zap, Shield, ArrowRight, Users, Star } from 'lucide-react';
+import type { Auction, Seller } from "@/lib/types";
+import Link from "next/link";
+import api from "@/lib/api";
+export const dynamic = "force-dynamic";
+import { AuctionCard } from "@/components/AuctionCard";
+import { TrendingUp, Zap, Shield, ArrowRight, Users, Star } from "lucide-react";
 
 async function getTrendingAuctions() {
   try {
-    const { data } = await api.get('/feed?page=1');
+    const { data } = await api.get("/buyer/feed?page=1");
     return data.feed?.slice(0, 8) || [];
   } catch {
     return [];
@@ -14,7 +16,7 @@ async function getTrendingAuctions() {
 
 async function getFeaturedSellers() {
   try {
-    const { data } = await api.get('/sellers');
+    const { data } = await api.get("/sellers");
     return data.sellers?.slice(0, 4) || [];
   } catch {
     return [];
@@ -22,19 +24,62 @@ async function getFeaturedSellers() {
 }
 
 const CATEGORIES = [
-  { name: 'Trading Cards', slug: 'trading-cards', icon: '🃏', color: 'from-violet-500/20 to-purple-500/5' },
-  { name: 'Collectibles', slug: 'collectibles', icon: '🏺', color: 'from-amber-500/20 to-orange-500/5' },
-  { name: 'Electronics', slug: 'electronics', icon: '💻', color: 'from-blue-500/20 to-cyan-500/5' },
-  { name: 'Fashion', slug: 'fashion', icon: '👟', color: 'from-pink-500/20 to-rose-500/5' },
-  { name: 'Art & Decor', slug: 'art-decor', icon: '🎨', color: 'from-emerald-500/20 to-teal-500/5' },
-  { name: 'Books & Media', slug: 'books-media', icon: '📚', color: 'from-indigo-500/20 to-blue-500/5' },
-  { name: 'Sports', slug: 'sports-outdoors', icon: '⚽', color: 'from-green-500/20 to-emerald-500/5' },
-  { name: 'Jewelry & Watches', slug: 'jewelry-watches', icon: '💎', color: 'from-cyan-500/20 to-sky-500/5' },
+  {
+    name: "Trading Cards",
+    slug: "trading-cards",
+    icon: "🃏",
+    color: "from-violet-500/20 to-purple-500/5",
+  },
+  {
+    name: "Collectibles",
+    slug: "collectibles",
+    icon: "🏺",
+    color: "from-amber-500/20 to-orange-500/5",
+  },
+  {
+    name: "Electronics",
+    slug: "electronics",
+    icon: "💻",
+    color: "from-blue-500/20 to-cyan-500/5",
+  },
+  {
+    name: "Fashion",
+    slug: "fashion",
+    icon: "👟",
+    color: "from-pink-500/20 to-rose-500/5",
+  },
+  {
+    name: "Art & Decor",
+    slug: "art-decor",
+    icon: "🎨",
+    color: "from-emerald-500/20 to-teal-500/5",
+  },
+  {
+    name: "Books & Media",
+    slug: "books-media",
+    icon: "📚",
+    color: "from-indigo-500/20 to-blue-500/5",
+  },
+  {
+    name: "Sports",
+    slug: "sports-outdoors",
+    icon: "⚽",
+    color: "from-green-500/20 to-emerald-500/5",
+  },
+  {
+    name: "Jewelry & Watches",
+    slug: "jewelry-watches",
+    icon: "💎",
+    color: "from-cyan-500/20 to-sky-500/5",
+  },
 ];
 
 export default async function HomePage() {
-  const [auctions, sellers] = await Promise.all([getTrendingAuctions(), getFeaturedSellers()]);
-  const liveCount = auctions.filter((a: any) => a.status === 'live').length;
+  const [auctions, sellers] = await Promise.all([
+    getTrendingAuctions(),
+    getFeaturedSellers(),
+  ]);
+  const liveCount = auctions.filter((a: Auction) => a.status === "live").length;
 
   return (
     <div>
@@ -52,7 +97,7 @@ export default async function HomePage() {
           {liveCount > 0 && (
             <div className="inline-flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-full px-4 py-1.5 text-sm text-red-400 mb-6 animate-pulse">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              {liveCount} Live Auction{liveCount > 1 ? 's' : ''} Happening Now
+              {liveCount} Live Auction{liveCount > 1 ? "s" : ""} Happening Now
             </div>
           )}
           {liveCount === 0 && (
@@ -89,13 +134,15 @@ export default async function HomePage() {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-8 max-w-sm mx-auto mt-16 pt-10 border-t border-white/5">
             {[
-              { label: 'Live Auctions', value: '1,200+' },
-              { label: 'Categories', value: '8' },
-              { label: 'Happy Buyers', value: '50K+' },
+              { label: "Live Auctions", value: "1,200+" },
+              { label: "Categories", value: "8" },
+              { label: "Happy Buyers", value: "50K+" },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
                 <p className="text-2xl font-bold gradient-text">{stat.value}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{stat.label}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {stat.label}
+                </p>
               </div>
             ))}
           </div>
@@ -106,7 +153,10 @@ export default async function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-2xl font-bold">Browse by Category</h2>
-          <Link href="/browse" className="text-sm text-primary hover:underline flex items-center gap-1">
+          <Link
+            href="/browse"
+            className="text-sm text-primary hover:underline flex items-center gap-1"
+          >
             All categories <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -117,8 +167,12 @@ export default async function HomePage() {
               href={`/browse?category=${cat.slug}`}
               className={`bg-gradient-to-br ${cat.color} rounded-2xl p-4 text-center hover:scale-105 border border-white/5 hover:border-white/15 transition-all group`}
             >
-              <div className="text-3xl mb-2 group-hover:scale-110 transition-transform">{cat.icon}</div>
-              <p className="text-xs font-medium group-hover:text-primary transition-colors leading-tight">{cat.name}</p>
+              <div className="text-3xl mb-2 group-hover:scale-110 transition-transform">
+                {cat.icon}
+              </div>
+              <p className="text-xs font-medium group-hover:text-primary transition-colors leading-tight">
+                {cat.name}
+              </p>
             </Link>
           ))}
         </div>
@@ -131,20 +185,26 @@ export default async function HomePage() {
             <TrendingUp className="w-5 h-5 text-primary" />
             <h2 className="text-2xl font-bold">Trending Now</h2>
           </div>
-          <Link href="/browse" className="text-sm text-primary hover:underline flex items-center gap-1">
+          <Link
+            href="/browse"
+            className="text-sm text-primary hover:underline flex items-center gap-1"
+          >
             View all <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
         {auctions.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {auctions.map((auction: any) => (
+            {auctions.map((auction: Auction) => (
               <AuctionCard key={auction.id} auction={auction} />
             ))}
           </div>
         ) : (
           <div className="glass-card rounded-2xl border border-white/5 py-16 text-center text-muted-foreground">
             <p className="text-lg">No auctions live yet — be the first!</p>
-            <Link href="/register" className="text-primary mt-2 inline-block hover:underline">
+            <Link
+              href="/register"
+              className="text-primary mt-2 inline-block hover:underline"
+            >
               Start selling →
             </Link>
           </div>
@@ -161,7 +221,7 @@ export default async function HomePage() {
             </div>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {sellers.map((seller: any) => (
+            {sellers.map((seller: Seller) => (
               <Link
                 key={seller.id}
                 href={`/sellers/${seller.id}`}
@@ -191,14 +251,31 @@ export default async function HomePage() {
       <section className="border-t border-white/5 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-3">How BidVault Works</h2>
-          <p className="text-muted-foreground max-w-xl mx-auto mb-12">Real-time auctions, verifiable bids, and secure checkout.</p>
+          <p className="text-muted-foreground max-w-xl mx-auto mb-12">
+            Real-time auctions, verifiable bids, and secure checkout.
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
-              { icon: '1', title: 'Browse & Discover', desc: 'Explore live auctions filtered by category, price, and condition.' },
-              { icon: '2', title: 'Bid in Real Time', desc: "Place bids and see updates instantly. Get notified the moment you're outbid." },
-              { icon: '3', title: 'Win & Checkout', desc: 'Win the auction, complete checkout, and get your item delivered.' },
+              {
+                icon: "1",
+                title: "Browse & Discover",
+                desc: "Explore live auctions filtered by category, price, and condition.",
+              },
+              {
+                icon: "2",
+                title: "Bid in Real Time",
+                desc: "Place bids and see updates instantly. Get notified the moment you're outbid.",
+              },
+              {
+                icon: "3",
+                title: "Win & Checkout",
+                desc: "Win the auction, complete checkout, and get your item delivered.",
+              },
             ].map((step) => (
-              <div key={step.icon} className="glass-card rounded-2xl p-8 text-left border border-white/5 hover:border-white/10 transition-colors group">
+              <div
+                key={step.icon}
+                className="glass-card rounded-2xl p-8 text-left border border-white/5 hover:border-white/10 transition-colors group"
+              >
                 <div className="w-10 h-10 bg-primary/20 text-primary font-bold text-lg rounded-xl flex items-center justify-center mb-4 group-hover:bg-primary/30 transition-colors">
                   {step.icon}
                 </div>
@@ -217,7 +294,8 @@ export default async function HomePage() {
           <Shield className="w-10 h-10 text-primary mx-auto mb-4" />
           <h2 className="text-3xl font-bold mb-3">Ready to start selling?</h2>
           <p className="text-muted-foreground max-w-md mx-auto mb-6">
-            List your items for free, run live auctions, and reach thousands of passionate buyers.
+            List your items for free, run live auctions, and reach thousands of
+            passionate buyers.
           </p>
           <Link
             href="/register"

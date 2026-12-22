@@ -1,0 +1,1 @@
+ALTER TABLE buyer_profiles ADD COLUMN has_payment_method BOOLEAN NOT NULL DEFAULT FALSE;

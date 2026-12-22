@@ -1,28 +1,34 @@
-'use client';
+"use client";
+import type { ApiFailure } from "@/lib/types";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
-import { Gavel } from 'lucide-react';
+import api from "@/lib/api";
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/contexts/AuthContext";
+import { Gavel } from "lucide-react";
 
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
     try {
       await login(email, password);
-      router.push('/feed');
-    } catch (err: any) {
-      setError(err.response?.data?.error?.message || 'Login failed');
+      const { data } = await api.get("/auth/me");
+      router.push(
+        data.user.active_role === "seller" ? "/seller/dashboard" : "/feed",
+      );
+    } catch (caught: unknown) {
+      const err = caught as ApiFailure;
+      setError(err.response?.data?.error?.message || "Login failed");
     } finally {
       setLoading(false);
     }
@@ -54,6 +60,7 @@ export default function LoginPage() {
             <div>
               <label className="block text-sm font-medium mb-1.5">Email</label>
               <input
+                aria-label="Email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -63,8 +70,11 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1.5">Password</label>
+              <label className="block text-sm font-medium mb-1.5">
+                Password
+              </label>
               <input
+                aria-label="Password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -78,12 +88,17 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full py-3 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
           <p className="text-center text-sm text-muted-foreground mt-6">
-            New to BidVault?{' '}
-            <Link href="/register" className="text-primary hover:underline font-medium">Create an account</Link>
+            New to BidVault?{" "}
+            <Link
+              href="/register"
+              className="text-primary hover:underline font-medium"
+            >
+              Create an account
+            </Link>
           </p>
         </div>
       </div>

@@ -1,0 +1,45 @@
+name: Verify marketplace
+on: [push, pull_request]
+jobs:
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: auction
+          POSTGRES_PASSWORD: auction_test
+          POSTGRES_DB: auction_test
+        ports: ["55439:5432"]
+        options: >-
+          --health-cmd "pg_isready -U auction -d auction_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["56389:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --workspace=client
+      - run: npx tsc --noEmit --project client/tsconfig.json
+      - run: npm run test:setup
+      - run: npm run test:integration
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          E2E_PRODUCTION: "true"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-evidence
+          path: |
+            playwright-report/
+            test-results/

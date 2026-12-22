@@ -1,11 +1,12 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
 
 async function getPersonalizedFeed(userId, page = 1, limit = 20) {
   const offset = (page - 1) * limit;
 
   // Check if user has enough interactions (cold start threshold = 3)
   const { rows: interestCheck } = await pool.query(
-    'SELECT COUNT(*) FROM user_category_interests WHERE user_id=$1', [userId]
+    "SELECT COUNT(*) FROM user_category_interests WHERE user_id=$1",
+    [userId],
   );
   const interestCount = parseInt(interestCheck[0].count);
 
@@ -26,12 +27,11 @@ async function getPersonalizedFeed(userId, page = 1, limit = 20) {
      JOIN users u ON u.id = i.seller_id
      LEFT JOIN seller_profiles sp ON sp.user_id = i.seller_id
      LEFT JOIN categories c ON c.id = i.category_id
-     LEFT JOIN user_category_interests uci
-       ON uci.user_id = $1 AND uci.category_id = i.category_id
+     LEFT JOIN LATERAL (SELECT SUM(affinity_score) AS affinity_score FROM user_category_interests WHERE user_id=$1 AND category_id IN (i.category_id,c.parent_id)) uci ON TRUE
      WHERE a.status = 'live'
      ORDER BY feed_score DESC
      LIMIT $2 OFFSET $3`,
-    [userId, limit, offset]
+    [userId, limit, offset],
   );
   return rows;
 }
@@ -55,7 +55,7 @@ async function getTrendingFeed(page = 1, limit = 20) {
               u.display_name, sp.is_verified_seller, c.name
      ORDER BY recent_bids DESC, a.current_price DESC
      LIMIT $1 OFFSET $2`,
-    [limit, offset]
+    [limit, offset],
   );
   return rows;
 }
